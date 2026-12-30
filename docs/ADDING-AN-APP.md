@@ -58,3 +58,10 @@ the waiting prod job in the Actions run when preprod looks good.
 
 The wildcard DNS record already covers `<host>.kaptajnkasper.net` and
 `<host>-<env>.kaptajnkasper.net`.
+
+## Error pages
+
+Caddy shows a branded page (`caddy/errors/error.html`) when an app is down, and
+replaces the app's own 403, 404, 405, 410, 429 and 5xx responses with it. This only
+applies to browser page loads (`Accept: text/html`); API calls get the app's response
+unchanged, and so do 400, 401 and 422.
