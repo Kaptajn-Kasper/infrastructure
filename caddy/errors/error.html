@@ -1,6 +1,6 @@
 {{- /* Shown by the (errors) snippet in ../Caddyfile. Rendered by Caddy's templates
-handler; self-contained, because the app behind it may be down. Colours, font and
-boat come from the brand-identity repo. */ -}}
+handler; self-contained, because the app behind it may be down. Colours, font,
+boat and favicon (its dist/icons/favicon.svg) come from the brand-identity repo. */ -}}
 {{- $status := placeholder "http.error.status_code" -}}
 {{- $da := .Req.Header.Get "Accept-Language" | lower | hasPrefix "da" -}}
 {{- $title := "" }}{{ $text := "" }}{{ $action := "retry" }}{{ $refresh := false -}}
@@ -40,6 +40,7 @@ boat come from the brand-identity repo. */ -}}
 {{- if $refresh }}
 <meta http-equiv="refresh" content="30">
 {{- end }}
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{{ readFile "favicon.svg" | b64enc }}">
 <title>{{ $title }} · Kaptajn Kasper</title>
 <style>
 @font-face {
