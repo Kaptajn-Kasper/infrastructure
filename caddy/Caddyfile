@@ -5,13 +5,54 @@
 # /etc/infra/caddy/auth.caddy, created by infra-apply.
 import /etc/caddy-extra/auth.caddy
 
-(common) {
+(headers) {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server
+	}
+}
+
+(common) {
+	import headers
+	import errors
+}
+
+# Branded pages for errors raised by Caddy itself (app down, wrong password) and
+# by apps (see "app" below). Only for browsers; other clients get one line of text.
+(errors) {
+	handle_errors {
+		import headers
+		header Cache-Control no-store
+		@browser header Accept *text/html*
+		handle @browser {
+			root * /etc/caddy/errors
+			rewrite * /error.html
+			templates
+			file_server
+		}
+		handle {
+			respond "{err.status_code} {err.status_text}"
+		}
+	}
+}
+
+# import app <host:port>: proxy to an app, replacing its bare error pages for
+# browsers. 400, 401 and 422 pass through, as apps use them for forms and logins.
+(app) {
+	reverse_proxy {args[0]} {
+		@error status 403 404 405 410 429 5xx
+		handle_response @error {
+			@browser header Accept *text/html*
+			handle @browser {
+				error "app error" {rp.status_code}
+			}
+			handle {
+				copy_response
+			}
+		}
 	}
 }
 

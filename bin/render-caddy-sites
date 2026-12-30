@@ -34,7 +34,7 @@ for conf_file in "$infra_dir"/apps/*/app.conf; do
         echo "$host-$env.$domain {"
         echo "	import nonprod"
       fi
-      echo "	reverse_proxy $app-$env:$port"
+      echo "	import app $app-$env:$port"
       echo "}"
       echo
     done
