@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# infra-auto-apply — apply new commits on main, once their CI has passed.
+#
+# Started every 5 minutes by infra-auto-apply.timer. The server pulls; nothing
+# outside it (the CI runner included) can trigger this or choose what is applied.
+# To apply without waiting for CI, run: sudo infra-apply
+set -euo pipefail
+
+INFRA_DIR=${INFRA_DIR:-/srv/infra}
+APPLIED_FILE=${APPLIED_FILE:-/var/lib/infra/applied}
+API=https://api.github.com/repos/Kaptajn-Kasper/infrastructure
+
+log() { echo "infra-auto-apply: $*"; }
+die() { echo "infra-auto-apply: $*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || die "must run as root"
+
+git -C "$INFRA_DIR" fetch --quiet origin main
+target=$(git -C "$INFRA_DIR" rev-parse FETCH_HEAD)
+applied=$(cat "$APPLIED_FILE" 2>/dev/null || true)
+[[ $target != "$applied" ]] || exit 0
+
+conclusion=$(curl -fsS --max-time 30 \
+  "$API/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$target" \
+  | jq -r --arg sha "$target" \
+    '[.workflow_runs[] | select(.head_sha == $sha)][0].conclusion // "pending"')
+
+case $conclusion in
+  success) ;;
+  pending) log "${target:0:7}: waiting for CI"; exit 0 ;;
+  *) die "${target:0:7}: CI ended with '$conclusion', not applying" ;;
+esac
+
+log "${target:0:7}: CI passed, applying"
+# Exactly the commit that was checked, not whatever main is by now.
+git -C "$INFRA_DIR" merge --ff-only --quiet "$target"
+exec "$INFRA_DIR/bin/infra-apply" --no-pull

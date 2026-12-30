@@ -23,7 +23,11 @@ containers with arbitrary code. That code runs inside the sandbox above,
 without host access, root capabilities or other apps' secrets.
 
 Changing *how* containers run (mounts, capabilities, networks) requires a change
-to this repo plus `sudo infra-apply` by the admin.
+to this repo. The server applies `main` by itself, as root, once `ci.yml` has passed
+(`bin/infra-auto-apply`). **Whoever can merge to this repo's `main` therefore
+controls the server**, so `main` requires a pull request, and merges here should
+stay a decision by a person. The server only pulls: the CI runner cannot start an
+apply or choose what is applied.
 
 ## Recovery
 

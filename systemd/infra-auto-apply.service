@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply new commits of the infrastructure repo
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/infra/bin/infra-auto-apply
+TimeoutStartSec=15min
