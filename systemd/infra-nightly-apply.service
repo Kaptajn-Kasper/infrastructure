@@ -1,0 +1,9 @@
+[Unit]
+Description=Re-apply the infrastructure repo to undo manual changes
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/infra/bin/infra-apply --no-pull
+TimeoutStartSec=15min

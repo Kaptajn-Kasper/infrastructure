@@ -22,7 +22,7 @@ Design rationale and the security model: [docs/REDESIGN-PLAN.md](docs/REDESIGN-P
 | `cloud-init.yaml` | Optional wrapper that runs `bootstrap.sh` on a brand-new server |
 | `bin/deploy` | The only command CI may run as root: deploy a digest-pinned image to one app env |
 | `bin/infra-apply` | Sync this repo onto the host: scripts, sudoers, Caddy, site config |
-| `bin/infra-auto-apply`, `systemd/` | Timer on the host that runs `infra-apply` for new commits on `main` |
+| `bin/infra-auto-apply`, `systemd/` | Timers on the host that run `infra-apply`: for new commits on `main`, and every night |
 | `bin/install-runner` | Register the GitHub Actions runner as the unprivileged `runner` user |
 | `bin/render-caddy-sites` | Generate Caddy site blocks from `apps/*/app.conf` |
 | `caddy/` | Edge proxy (automatic HTTPS) on the `edge` Docker network |
@@ -99,16 +99,20 @@ automatically: the server checks `main` every 5 minutes and applies a new commit
 once its `ci` run has passed. A commit whose CI failed is not applied. Changes to
 `bootstrap.sh` only take effect when you re-run it.
 
+Every night at 04:30 UTC the applied version is applied again. That undoes manual
+changes to what `infra-apply` manages: its scripts, the runner's sudo rule, Caddy
+and the generated site blocks. Env files and app containers are left alone.
+
 ```bash
 # What was applied last, and what happened recently
 cat /var/lib/infra/applied
-journalctl -u infra-auto-apply --since today
+journalctl -u infra-auto-apply -u infra-nightly-apply --since today
 
 # Apply now, without waiting for CI
 sudo infra-apply
 
 # Pause automatic applies (the next infra-apply turns them on again)
-sudo systemctl disable --now infra-auto-apply.timer
+sudo systemctl disable --now infra-auto-apply.timer infra-nightly-apply.timer
 
 # Roll back prod to an earlier image
 grep map-guesser-game-prod /var/log/deploy.log

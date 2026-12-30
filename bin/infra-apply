@@ -3,13 +3,14 @@
 #
 # Usage: sudo infra-apply [--no-pull]
 #
-# Runs by itself after a merge to main (see infra-auto-apply).
+# Runs by itself after a merge to main (see infra-auto-apply), and every night to
+# undo manual changes to anything it manages.
 #
 #   1. git pull /srv/infra (unless --no-pull), then continue with the pulled version
 #   2. install bin/ scripts and the runner's sudoers rule
 #   3. create the "edge" network, the non-prod basic auth, and env file stubs
 #   4. render Caddy site blocks and (re)start/reload Caddy
-#   5. enable the infra-auto-apply timer and record the applied commit
+#   5. enable the timers in systemd/ and record the applied commit
 set -euo pipefail
 umask 022
 
@@ -90,9 +91,9 @@ done
 log "caddy is up to date"
 
 # --- Automatic applies -------------------------------------------------------
-install -m 0644 "$INFRA_DIR"/systemd/infra-auto-apply.{service,timer} /etc/systemd/system/
+install -m 0644 "$INFRA_DIR"/systemd/infra-*.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable -q --now infra-auto-apply.timer
+systemctl enable -q --now infra-auto-apply.timer infra-nightly-apply.timer
 
 install -d -m 0755 /var/lib/infra
 git -C "$INFRA_DIR" rev-parse HEAD >/var/lib/infra/applied
