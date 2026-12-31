@@ -10,6 +10,7 @@ docs/REDESIGN-PLAN.md for the design rationale.
 - `cloud-init.yaml` — optional wrapper that runs `bootstrap.sh` on a brand-new server
 - `bin/deploy` — the only command the CI runner may run as root (via sudo); validates every argument
 - `bin/infra-apply` — syncs this repo onto the host (scripts, sudoers, Caddy, site blocks)
+- `bin/infra-auto-apply` + `systemd/` — timers on the host: apply new `main` commits within minutes, once `ci.yml` passed on `main`, and re-apply nightly. **Merging here changes the server as root.** `bootstrap.sh` changes are not applied to an existing host
 - `bin/install-runner` — registers the org-level GitHub Actions runner (label `deploy`)
 - `bin/render-caddy-sites` — generates Caddy site blocks from `apps/*/app.conf`
 - `caddy/` — Caddy compose file and Caddyfile (edge proxy on the `edge` network)

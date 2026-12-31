@@ -44,7 +44,7 @@ Copy `apps/map-guesser-game/` to `apps/my-app/` and adjust:
 If the app needs a database, add it as a second service on an internal
 network. Only the web service joins `edge`. Use a named volume for its data.
 
-Merge, then on the server run `sudo infra-apply`.
+Merge. The server applies the change by itself within about 5 minutes of CI passing.
 
 ## 3. On the server
 
