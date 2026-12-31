@@ -1,0 +1,7 @@
+# Merging one of these updates the server (see README, Day-to-day).
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directory: /caddy
+    schedule:
+      interval: monthly
