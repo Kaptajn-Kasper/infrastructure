@@ -46,8 +46,8 @@ On the host:
 
 This works on a **rebuilt** server (Hetzner Console → server → Rebuild →
 Ubuntu 24.04), which keeps the server's price and IP address. A rebuild wipes
-the disk, so first copy anything you still need off the old system, such as API
-keys in `/opt/apps/configs/`.
+the disk, so first copy anything you still need off the old system: the env files in
+`/etc/apps/`, and the data of apps with a database (see [App data](#app-data)).
 
 **1. Hetzner Cloud Firewall** (Console → Firewalls), inbound rules:
 
@@ -132,6 +132,24 @@ journalctl -u 'actions.runner.*' -f
 
 If an image is not cached locally, the manual `deploy` needs registry access first:
 `docker login ghcr.io` with a token that has `read:packages`.
+
+## App data
+
+Most apps store nothing on the server. These do, in a Docker volume per environment:
+
+| App | Volume | Contents |
+|-----|--------|----------|
+| home-keeper | `home-keeper-<env>_data` | SQLite database with all homes and accounts |
+
+Deploys and restarts keep the volumes. **There are no backups: rebuilding the server, or
+`docker compose down -v` and `docker volume prune -a`, deletes the data for good.** To take
+a copy before a rebuild:
+
+```bash
+docker stop home-keeper-prod-web-1
+docker run --rm -v home-keeper-prod_data:/data:ro -v "$PWD":/out alpine tar czf /out/home-keeper-prod.tgz -C /data .
+docker start home-keeper-prod-web-1
+```
 
 ## Adding an app
 

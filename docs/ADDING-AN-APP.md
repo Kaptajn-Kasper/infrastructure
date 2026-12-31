@@ -44,8 +44,12 @@ Copy `apps/map-guesser-game/` to `apps/my-app/` and adjust:
 - `compose.yml`: the env file path, the health check URL/port, the network alias,
   and limits
 
-If the app needs a database, add it as a second service on an internal
-network. Only the web service joins `edge`. Use a named volume for its data.
+If the app needs to know its own address, pass on `ORIGIN` as `apps/home-keeper/` does.
+`bin/deploy` sets it from `app.conf`, e.g. `https://my-app-dev.kaptajnkasper.net`.
+
+If the app stores data, prefer SQLite in a named volume, like `apps/home-keeper/`, and
+list it under "App data" in the README. If it needs a database server, add that as a second
+service on an internal network, with a named volume. Only the web service joins `edge`.
 
 Merge. The server applies the change by itself within about 5 minutes of CI passing.
 

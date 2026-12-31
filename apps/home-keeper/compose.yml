@@ -1,0 +1,36 @@
+# home-keeper, one instance per env. Run by bin/deploy as:
+#   APP=… ENV=… IMAGE=… ORIGIN=… docker compose -p home-keeper-<env> -f compose.yml up
+# The app has no other runtime config, so there is no env_file.
+services:
+  web:
+    image: ${IMAGE:?IMAGE is required}
+    restart: unless-stopped
+    environment:
+      # The env's address, from app.conf. Passkeys are tied to it.
+      ORIGIN: ${ORIGIN:?ORIGIN is required}
+    read_only: true
+    tmpfs: [/tmp]
+    # The SQLite database: the only copy of people's data
+    volumes:
+      - data:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    networks:
+      edge:
+        aliases:
+          - home-keeper-${ENV:?ENV is required}
+
+volumes:
+  data:
+
+networks:
+  edge:
+    external: true
