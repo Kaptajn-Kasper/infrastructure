@@ -51,7 +51,8 @@ docker network inspect edge >/dev/null 2>&1 || docker network create edge >/dev/
 mkdir -p "$CADDY_ETC/sites"
 if [[ ! -f $CADDY_ETC/auth.caddy ]]; then
   password=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
-  hash=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext "$password")
+  caddy_image=$(docker compose -f "$INFRA_DIR/caddy/compose.yml" config --images)
+  hash=$(docker run --rm "$caddy_image" caddy hash-password --plaintext "$password")
   cat >"$CADDY_ETC/auth.caddy" <<AUTH
 (nonprod_auth) {
 	basic_auth {

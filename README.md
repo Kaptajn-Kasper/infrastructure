@@ -99,6 +99,9 @@ automatically: the server checks `main` every 5 minutes and applies a new commit
 once its `ci` run has passed. A commit whose CI failed is not applied. Changes to
 `bootstrap.sh` only take effect when you re-run it.
 
+Dependabot opens a pull request each month if there is a new Caddy version. Merging it
+updates Caddy on the server, which interrupts all sites for a few seconds.
+
 Every night at 04:30 UTC the applied version is applied again. That undoes manual
 changes to what `infra-apply` manages: its scripts, the runner's sudo rule, Caddy
 and the generated site blocks. Env files and app containers are left alone.
