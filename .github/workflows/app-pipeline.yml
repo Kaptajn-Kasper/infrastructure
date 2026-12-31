@@ -1,4 +1,4 @@
-# Reusable pipeline for app repos: build → dev → preprod → prod (approval).
+# Reusable pipeline for app repos: build → dev → preprod → prod.
 #
 # Caller (app repo, .github/workflows/pipeline.yml):
 #   on: { push: { branches: [main] }, workflow_dispatch: }
@@ -8,9 +8,10 @@
 #       uses: Kaptajn-Kasper/infrastructure/.github/workflows/app-pipeline.yml@main
 #       with: { app: <app> }
 #
-# Pushes to main deploy dev, then preprod, then wait for approval on the app
-# repo's "prod" environment (required reviewers). All three get the same image
-# digest. A manual run from any other branch deploys that branch to dev only.
+# Pushes to main deploy dev, then preprod, then prod, each once the previous one is
+# healthy. All three get the same image digest. No tests run here: the app repo's
+# required checks on main are the gate. If the app's "prod" environment has required
+# reviewers, prod waits for their approval. A manual run deploys to dev only.
 #
 # The self-hosted runner group only admits jobs from this file on main, so app
 # repos (and fork PRs) cannot run their own jobs on the VM.

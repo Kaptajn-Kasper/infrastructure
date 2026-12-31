@@ -8,11 +8,14 @@ runner on the VM.
 push to main ─► build image (GitHub-hosted) ─► ghcr.io/kaptajn-kasper/<app>@sha256:…
              ─► deploy dev      (self-hosted runner → sudo deploy)
              ─► deploy preprod  (automatic, once dev is healthy)
-             ─► deploy prod     (waits for your approval on the "prod" environment)
+             ─► deploy prod     (automatic, once preprod is healthy)
 ```
 
-Design rationale and the security model: [docs/REDESIGN-PLAN.md](docs/REDESIGN-PLAN.md),
-[docs/SECURITY.md](docs/SECURITY.md).
+**Merging to an app's `main` releases it to prod.** The checks on the pull request are
+the gate, so `main` must require them (see [One-time GitHub settings](#one-time-github-settings)).
+
+See [docs/SECURITY.md](docs/SECURITY.md) for the security model, and
+[docs/REDESIGN-PLAN.md](docs/REDESIGN-PLAN.md) for the original design rationale.
 
 ## Layout
 
@@ -146,6 +149,9 @@ in this repo. Set these up before registering the runner:
 2. **Fork PRs:** Org settings → Actions → General → "Require approval for all
    external contributors" (or stricter).
 3. **Branch protection** on `main` of this repo. It defines what the runner may do.
-4. **Per app repo:** Settings → Environments → `prod` → Required reviewers: you,
-   with deployment branches limited to `main`. Do the same branch limit for
-   `preprod`. **Without required reviewers, prod deploys automatically.**
+4. **Per app repo:**
+   - Settings → Rules: `main` requires a pull request and a passing `ci` check. This is
+     the only gate before prod.
+   - Settings → Environments: limit the deployment branches of `preprod` and `prod` to `main`.
+   - Optional: add yourself as required reviewer on `prod`. The pipeline then waits for
+     your approval before each prod deploy.
