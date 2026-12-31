@@ -27,7 +27,7 @@ jobs:
           docker network create edge
           docker compose -f caddy/compose.yml config -q
           for f in apps/*/compose.yml; do
-            IMAGE=example ENV=dev docker compose -f "$f" config -q
+            IMAGE=example ENV=dev ORIGIN=https://example.com docker compose -f "$f" config -q
           done
 
       - name: caddy validate

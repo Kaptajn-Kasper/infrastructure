@@ -4,7 +4,7 @@
 # Usage: render-caddy-sites <infra-dir> <output-dir>
 #
 # prod is served at <HOST>.<DOMAIN>; every other env at <HOST>-<env>.<DOMAIN>
-# behind basic auth (the "nonprod" snippet in caddy/Caddyfile).
+# behind basic auth (the "nonprod" snippet in caddy/Caddyfile). bin/deploy has the same rule.
 set -euo pipefail
 
 infra_dir=${1:?usage: render-caddy-sites <infra-dir> <output-dir>}

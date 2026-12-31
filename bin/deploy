@@ -54,6 +54,13 @@ fi
 [[ $image =~ ^"$image_repo"@sha256:[a-f0-9]{64}$ ]] \
   || die "image must be $image_repo@sha256:<digest>"
 
+# The env's address, as in bin/render-caddy-sites. Compose files can pass it to the app.
+host=$(conf HOST)
+domain=$(conf DOMAIN)
+[[ -n $host && -n $domain ]] || die "HOST or DOMAIN missing in $app_dir/app.conf"
+[[ $env == prod ]] || host=$host-$env
+origin=https://$host.$domain
+
 # --- Pull --------------------------------------------------------------------
 token=""
 if [[ ! -t 0 ]]; then
@@ -76,7 +83,7 @@ state_file=$STATE_DIR/$project.image
 mkdir -p "$STATE_DIR"
 
 compose_up() {
-  APP=$app ENV=$env IMAGE=$1 docker compose -p "$project" -f "$app_dir/compose.yml" \
+  APP=$app ENV=$env IMAGE=$1 ORIGIN=$origin docker compose -p "$project" -f "$app_dir/compose.yml" \
     up -d --pull never --remove-orphans --wait --wait-timeout 120
 }
 
