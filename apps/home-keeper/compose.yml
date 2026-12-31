@@ -1,0 +1,37 @@
+# home-keeper, one instance per env. Run by bin/deploy as:
+#   APP=… ENV=… IMAGE=… docker compose -p home-keeper-<env> -f compose.yml up
+# /etc/apps/home-keeper/<env>.env must set ORIGIN to the env's address, e.g.
+# ORIGIN=https://home-keeper-dev.kaptajnkasper.net. The app doesn't start without it.
+services:
+  web:
+    image: ${IMAGE:?IMAGE is required}
+    restart: unless-stopped
+    env_file:
+      - path: /etc/apps/home-keeper/${ENV:?ENV is required}.env
+        required: false
+    read_only: true
+    tmpfs: [/tmp]
+    # The SQLite database: the only copy of people's data
+    volumes:
+      - data:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    networks:
+      edge:
+        aliases:
+          - home-keeper-${ENV}
+
+volumes:
+  data:
+
+networks:
+  edge:
+    external: true
