@@ -4,11 +4,15 @@ boat and favicon (its dist/icons/favicon.svg) come from the brand-identity repo.
 {{- $status := placeholder "http.error.status_code" -}}
 {{- $da := .Req.Header.Get "Accept-Language" | lower | hasPrefix "da" -}}
 {{- $title := "" }}{{ $text := "" }}{{ $action := "retry" }}{{ $refresh := false -}}
+{{- /* The colour follows the error: sea = our side, lost = no such page, crew = no access or too many requests. */ -}}
+{{- $tone := "lost" -}}
 {{- if has $status (list "502" "503" "504") -}}
   {{- $refresh = true -}}
+  {{- $tone = "sea" -}}
   {{- $title = ternary "Vi er straks tilbage" "We'll be right back" $da -}}
   {{- $text = ternary "Siden svarer ikke lige nu. Måske er en ny version på vej i havn. Vi prøver automatisk igen hvert halve minut." "This site isn't responding right now. A new version may be on its way into port. We'll try again every 30 seconds." $da -}}
 {{- else if hasPrefix "5" $status -}}
+  {{- $tone = "sea" -}}
   {{- $title = ternary "Vi er gået på grund" "We've run aground" $da -}}
   {{- $text = ternary "Der skete en fejl hos os. Prøv igen om lidt." "Something went wrong on our side. Try again in a moment." $da -}}
 {{- else if eq $status "404" -}}
@@ -16,13 +20,16 @@ boat and favicon (its dist/icons/favicon.svg) come from the brand-identity repo.
   {{- $title = ternary "Her er kun åbent hav" "Nothing here but open sea" $da -}}
   {{- $text = ternary "Siden findes ikke. Den kan være flyttet, eller der kan være en fejl i adressen." "This page doesn't exist. It may have moved, or the address may be wrong." $da -}}
 {{- else if eq $status "401" -}}
+  {{- $tone = "crew" -}}
   {{- $title = ternary "Kun for besætningen" "Crew only" $da -}}
   {{- $text = ternary "Siden kræver brugernavn og adgangskode." "This page needs a username and password." $da -}}
 {{- else if eq $status "403" -}}
+  {{- $tone = "crew" -}}
   {{- $action = "home" -}}
   {{- $title = ternary "Ingen adgang om bord" "No boarding here" $da -}}
   {{- $text = ternary "Du har ikke adgang til denne side." "You don't have access to this page." $da -}}
 {{- else if eq $status "429" -}}
+  {{- $tone = "crew" -}}
   {{- $title = ternary "Rolig nu, sømand" "Easy now, sailor" $da -}}
   {{- $text = ternary "Der kom for mange forespørgsler på kort tid. Vent et øjeblik, og prøv igen." "Too many requests in a short time. Wait a moment, then try again." $da -}}
 {{- else -}}
@@ -30,6 +37,7 @@ boat and favicon (its dist/icons/favicon.svg) come from the brand-identity repo.
   {{- $title = ternary "Den kurs kan vi ikke sejle" "We can't sail that course" $da -}}
   {{- $text = ternary "Serveren kunne ikke behandle forespørgslen." "The server couldn't handle this request." $da -}}
 {{- end -}}
+{{- $words := splitList " " $title -}}
 <!DOCTYPE html>
 <html lang="{{ ternary "da" "en" $da }}">
 <head>
@@ -48,78 +56,108 @@ boat and favicon (its dist/icons/favicon.svg) come from the brand-identity repo.
   font-weight: 300 900;
   src: url(data:font/woff2;base64,{{ readFile "figtree-latin.woff2" | b64enc }}) format("woff2");
 }
-:root { --sea: #abdee5; --ink: #003c45; --boat: #0c5460; }
+.sea { --ground: #083a42; --ink: #abdee5; --on-ink: #083a42; }
+.lost { --ground: #d0b1e3; --ink: #432b54; --on-ink: #ffffff; }
+.crew { --ground: #cfe7ed; --ink: #374c51; --on-ink: #ffffff; }
 @media (prefers-color-scheme: dark) {
-  :root { --sea: #083a42; --ink: #ffffff; --boat: #abdee5; }
+  .lost { --ground: #432b54; --ink: #d0b1e3; --on-ink: #432b54; }
+  .crew { --ground: #374c51; --ink: #cfe7ed; --on-ink: #374c51; }
 }
 * { box-sizing: border-box; margin: 0; }
 body {
+  position: relative;
   min-height: 100vh;
   min-height: 100svh;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  padding: 1.5rem;
-  background: var(--sea);
+  justify-content: space-between;
+  gap: min(3rem, 6vh);
+  padding: clamp(1rem, 5vw, 4rem);
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  background: var(--ground);
   color: var(--ink);
-  font: 400 1.125rem/1.5 Figtree, system-ui, sans-serif;
+  font: 400 1.25rem/1.4 Figtree, system-ui, sans-serif;
 }
-main {
-  flex: 1;
+header {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 600;
+}
+h1 {
+  font-size: max(min(14vw, 3.5rem), min(12vw, 22vh, 10.5rem));
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
 }
 svg {
-  width: min(15rem, 58vw);
-  fill: var(--boat);
+  display: inline-block;
+  width: 0.98em;
+  height: 0.773em;
+  margin-left: 0.16em;
+  vertical-align: -0.08em;
+  fill: currentColor;
+  transform-origin: 50% 90%;
   animation: rock 6s ease-in-out infinite;
+}
+/* Keeps the boat on the line of the last word, where there is room. */
+@media (min-width: 30rem) { h1 span { white-space: nowrap; } }
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+p { flex: 0 1 35rem; text-wrap: pretty; }
+a {
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Fills in the 30 seconds until the page reloads itself. */
+.wait {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0.75rem;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  animation: wait 30s linear;
 }
 @keyframes rock {
   0%, 100% { transform: rotate(-2.5deg); }
   50% { transform: rotate(2.5deg) translateY(4px); }
 }
-@media (prefers-reduced-motion: reduce) { svg { animation: none; } }
-h1 {
-  margin-top: 1.75rem;
-  font-size: clamp(2rem, 7vw, 3.25rem);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+@keyframes wait { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  svg { animation: none; }
+  .wait { display: none; }
 }
-p { margin-top: 1rem; max-width: 34ch; text-wrap: pretty; }
-a {
-  margin-top: 2rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.75rem;
-  background: var(--boat);
-  color: var(--sea);
-  font-weight: 600;
-  text-decoration: none;
-}
-a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  font-size: 1rem;
-}
-footer b { font-weight: 600; }
 </style>
 </head>
-<body>
+<body class="{{ $tone }}">
+<header><span>Kaptajn Kasper</span><span>{{ ternary "Fejl" "Error" $da }} {{ $status }}</span></header>
 <main>
-<svg viewBox="90 134 403 318" aria-hidden="true"><path d="M457.668 423.399c-7.39 5.447-14.858 9.905-22.884 13.454s-16.606 6.19-25.267 7.842c-8.66 1.65-17.4 2.31-26.3 2.228s-17.957-.908-26.936-2.641-17.878-4.375-25.506-7.76c-7.628-3.383-13.984-7.51-20.296-11.746l24.194-10.292c6.124 2.972 12.47 5.943 17.714 7.842 5.245 1.898 9.535 2.723 16.05 3.384 6.516.66 15.256 1.155 22.487 1.073s12.951-.743 18.593-1.981 11.203-3.054 17.48-5.696c6.278-2.64 13.27-6.108 19.93-10.813s12.99-10.648 19.167-16.837c0 0 12.992 12.756 13.437 13.435-7.163 6.622-14.473 13.06-21.863 18.508m-340.342-30.24c7.02 5.312 14.012 10.595 20.448 14.804 6.436 4.21 12.316 7.347 19.785 10.07 7.469 2.724 16.527 5.035 24.393 6.356s14.54 1.651 21.215 1.486 13.349-.826 19.705-1.981c6.357-1.156 12.396-2.807 18.832-5.448s13.269-6.273 19.308-9.74 11.283-6.768 16.13-9.822c4.847-3.055 9.296-5.86 14.222-8.42s10.33-4.87 15.415-6.52c5.085-1.651 9.853-2.642 16.289-3.055 6.436-.412 14.54-.247 21.771.248 7.23.495 13.587 1.32 20.177 3.773 6.59 2.452 13.414 6.53 20.245 10.806l-11.725 17.318c-2.976-2.075-5.865-4.027-9.613-5.828a51.4 51.4 0 0 0-13.76-4.36c-5.404-.908-11.601-1.073-17.322-.99s-10.965.412-16.527 1.815-11.442 3.88-17.163 6.851c-5.72 2.972-11.283 6.438-16.686 9.658s-10.647 6.19-16.21 9.08c-5.561 2.888-11.44 5.695-18.115 8.418-6.675 2.724-14.144 5.366-21.851 6.934s-15.653 2.064-23.837 2.229-16.607 0-24.87-1.156-16.368-3.302-25.03-7.016c-8.66-3.715-17.877-8.997-26.14-14.693s-15.574-11.803-22.94-17.94zM473.956 214.4l-333.718 87.66 26.01 37.258s56.213-33.443 103.298-1.425c-1.542 1.642-3.449 2.468-6.627 2.88-3.178.413-7.629.413-11.681.33s-7.706-.247-11.68-.247c-3.972 0-8.263.164-13.11.907s-10.25 2.063-15.256 3.88c-5.005 1.815-9.614 4.126-14.064 6.437s-8.74 4.624-13.586 6.193c-4.847 1.568-10.251 2.393-16.131 2.723s-12.236.165-17.798-.33-10.329-1.32-15.255-3.219-10.013-4.87-14.224-7.842-7.548-5.944-10.9-8.946c-5.122 3.767-10.196 7.625-15.295 11.357 3.203 3.236 6.391 6.67 10.215 10.054s8.273 6.85 13.437 9.821c5.165 2.972 11.045 5.449 17.402 7.182a80.4 80.4 0 0 0 20.023 2.805c6.833.083 13.666-.742 18.831-1.485s8.66-1.402 13.508-3.135c4.847-1.734 11.045-4.542 16.766-7.1 5.721-2.56 10.965-4.87 16.845-6.439s12.395-2.394 17.798-2.563 9.693.317 13.941.696c-.417 1.738-.706 3.822-1.888 5.93-1.183 2.107-3.174 4.477-6.343 6.839-3.17 2.36-7.518 4.713-11.65 6.699s-8.047 3.606-12.005 5.149c-3.958 1.542-7.959 3.008-11.904 4.236-3.944 1.229-7.833 2.219-11.793 3.237 4.025 5.69 8.12 11.352 12.23 17.044 9.07-3.767 18.129-7.563 26.074-11.443s14.779-7.842 21.77-11.886c6.993-4.045 14.144-8.173 21.057-11.887s13.588-7.015 20.74-9.491c7.15-2.477 14.778-4.128 21.373-4.871s12.157-.577 18.91-.164 14.7 1.072 22.17 2.805c7.468 1.734 14.461 4.54 20.738 7.182s11.838 5.118 17.877 6.934 12.555 2.97 18.752 3.383c6.198.413 12.078.082 17.958-.825a84.5 84.5 0 0 0 18.115-4.869c6.357-2.476 13.19-5.944 18.834-10.227 5.644-4.282 10.098-9.381 14.545-14.508-4.7-3.739-9.391-7.447-14.238-11.288-6.164 5.317-12.175 10.765-18.798 14.369s-13.86 5.363-22.175 6.024c-8.316.662-17.83.218-28.668-2.548-10.837-2.767-23.074-7.865-33.682-10.995-10.607-3.13-19.858-4.325-29.093-5.26-9.235-.936-18.73-1.94-28.071-2.297 56.763-30.37 104.549 3.918 104.549 3.918zm-82.236 45.07c6.715 0 12.158 5.655 12.157 12.63s-5.443 12.629-12.157 12.629-12.158-5.653-12.158-12.628c-.001-6.977 5.443-12.632 12.158-12.631m-99.343-121.09c-3.928 0-7.092 3.286-7.092 7.368v9.465H266.75c-3.93 0-7.093 3.286-7.093 7.368 0 4.081 3.164 7.365 7.093 7.365h18.536v28.506l-89.269 23.873v44.078L298.04 240.65v-26.745l34.326 5.945.475 10.399 15.258-3.465-.478-20.307-48.15-8.624v-27.907h18.41c3.928 0 7.09-3.284 7.09-7.365s-3.162-7.368-7.09-7.368h-18.41v-9.465c0-4.082-3.164-7.368-7.093-7.368m-33.312 84.327c2.886-.071 5.504 1.964 6.173 5.006.764 3.478-1.315 6.914-4.662 7.708l-17.663 4.19c-3.347.794-6.658-1.366-7.422-4.843-.765-3.477 1.316-6.916 4.664-7.71l17.66-4.19q.63-.147 1.25-.161"/></svg>
-<h1>{{ $title }}</h1>
+<h1>{{ initial $words | join " " }} <span>{{ last $words }}<svg viewBox="90 134 403 318" aria-hidden="true"><path d="M457.668 423.399c-7.39 5.447-14.858 9.905-22.884 13.454s-16.606 6.19-25.267 7.842c-8.66 1.65-17.4 2.31-26.3 2.228s-17.957-.908-26.936-2.641-17.878-4.375-25.506-7.76c-7.628-3.383-13.984-7.51-20.296-11.746l24.194-10.292c6.124 2.972 12.47 5.943 17.714 7.842 5.245 1.898 9.535 2.723 16.05 3.384 6.516.66 15.256 1.155 22.487 1.073s12.951-.743 18.593-1.981 11.203-3.054 17.48-5.696c6.278-2.64 13.27-6.108 19.93-10.813s12.99-10.648 19.167-16.837c0 0 12.992 12.756 13.437 13.435-7.163 6.622-14.473 13.06-21.863 18.508m-340.342-30.24c7.02 5.312 14.012 10.595 20.448 14.804 6.436 4.21 12.316 7.347 19.785 10.07 7.469 2.724 16.527 5.035 24.393 6.356s14.54 1.651 21.215 1.486 13.349-.826 19.705-1.981c6.357-1.156 12.396-2.807 18.832-5.448s13.269-6.273 19.308-9.74 11.283-6.768 16.13-9.822c4.847-3.055 9.296-5.86 14.222-8.42s10.33-4.87 15.415-6.52c5.085-1.651 9.853-2.642 16.289-3.055 6.436-.412 14.54-.247 21.771.248 7.23.495 13.587 1.32 20.177 3.773 6.59 2.452 13.414 6.53 20.245 10.806l-11.725 17.318c-2.976-2.075-5.865-4.027-9.613-5.828a51.4 51.4 0 0 0-13.76-4.36c-5.404-.908-11.601-1.073-17.322-.99s-10.965.412-16.527 1.815-11.442 3.88-17.163 6.851c-5.72 2.972-11.283 6.438-16.686 9.658s-10.647 6.19-16.21 9.08c-5.561 2.888-11.44 5.695-18.115 8.418-6.675 2.724-14.144 5.366-21.851 6.934s-15.653 2.064-23.837 2.229-16.607 0-24.87-1.156-16.368-3.302-25.03-7.016c-8.66-3.715-17.877-8.997-26.14-14.693s-15.574-11.803-22.94-17.94zM473.956 214.4l-333.718 87.66 26.01 37.258s56.213-33.443 103.298-1.425c-1.542 1.642-3.449 2.468-6.627 2.88-3.178.413-7.629.413-11.681.33s-7.706-.247-11.68-.247c-3.972 0-8.263.164-13.11.907s-10.25 2.063-15.256 3.88c-5.005 1.815-9.614 4.126-14.064 6.437s-8.74 4.624-13.586 6.193c-4.847 1.568-10.251 2.393-16.131 2.723s-12.236.165-17.798-.33-10.329-1.32-15.255-3.219-10.013-4.87-14.224-7.842-7.548-5.944-10.9-8.946c-5.122 3.767-10.196 7.625-15.295 11.357 3.203 3.236 6.391 6.67 10.215 10.054s8.273 6.85 13.437 9.821c5.165 2.972 11.045 5.449 17.402 7.182a80.4 80.4 0 0 0 20.023 2.805c6.833.083 13.666-.742 18.831-1.485s8.66-1.402 13.508-3.135c4.847-1.734 11.045-4.542 16.766-7.1 5.721-2.56 10.965-4.87 16.845-6.439s12.395-2.394 17.798-2.563 9.693.317 13.941.696c-.417 1.738-.706 3.822-1.888 5.93-1.183 2.107-3.174 4.477-6.343 6.839-3.17 2.36-7.518 4.713-11.65 6.699s-8.047 3.606-12.005 5.149c-3.958 1.542-7.959 3.008-11.904 4.236-3.944 1.229-7.833 2.219-11.793 3.237 4.025 5.69 8.12 11.352 12.23 17.044 9.07-3.767 18.129-7.563 26.074-11.443s14.779-7.842 21.77-11.886c6.993-4.045 14.144-8.173 21.057-11.887s13.588-7.015 20.74-9.491c7.15-2.477 14.778-4.128 21.373-4.871s12.157-.577 18.91-.164 14.7 1.072 22.17 2.805c7.468 1.734 14.461 4.54 20.738 7.182s11.838 5.118 17.877 6.934 12.555 2.97 18.752 3.383c6.198.413 12.078.082 17.958-.825a84.5 84.5 0 0 0 18.115-4.869c6.357-2.476 13.19-5.944 18.834-10.227 5.644-4.282 10.098-9.381 14.545-14.508-4.7-3.739-9.391-7.447-14.238-11.288-6.164 5.317-12.175 10.765-18.798 14.369s-13.86 5.363-22.175 6.024c-8.316.662-17.83.218-28.668-2.548-10.837-2.767-23.074-7.865-33.682-10.995-10.607-3.13-19.858-4.325-29.093-5.26-9.235-.936-18.73-1.94-28.071-2.297 56.763-30.37 104.549 3.918 104.549 3.918zm-82.236 45.07c6.715 0 12.158 5.655 12.157 12.63s-5.443 12.629-12.157 12.629-12.158-5.653-12.158-12.628c-.001-6.977 5.443-12.632 12.158-12.631m-99.343-121.09c-3.928 0-7.092 3.286-7.092 7.368v9.465H266.75c-3.93 0-7.093 3.286-7.093 7.368 0 4.081 3.164 7.365 7.093 7.365h18.536v28.506l-89.269 23.873v44.078L298.04 240.65v-26.745l34.326 5.945.475 10.399 15.258-3.465-.478-20.307-48.15-8.624v-27.907h18.41c3.928 0 7.09-3.284 7.09-7.365s-3.162-7.368-7.09-7.368h-18.41v-9.465c0-4.082-3.164-7.368-7.093-7.368m-33.312 84.327c2.886-.071 5.504 1.964 6.173 5.006.764 3.478-1.315 6.914-4.662 7.708l-17.663 4.19c-3.347.794-6.658-1.366-7.422-4.843-.765-3.477 1.316-6.916 4.664-7.71l17.66-4.19q.63-.147 1.25-.161"/></svg></span></h1>
+<div class="details">
 <p>{{ $text }}</p>
 {{- if eq $action "home" }}
 <a href="/">{{ ternary "Til forsiden" "Go to the front page" $da }}</a>
 {{- else }}
 <a href="">{{ ternary "Prøv igen" "Try again" $da }}</a>
 {{- end }}
+</div>
 </main>
-<footer><b>Kaptajn Kasper</b><span>{{ ternary "Fejl" "Error" $da }} {{ $status }}</span></footer>
+{{- if $refresh }}
+<div class="wait" aria-hidden="true"></div>
+{{- end }}
 </body>
 </html>
