@@ -1,5 +1,9 @@
 # Infrastructure Redesign Plan
 
+> **Historical.** This is the plan the setup was built from, and parts of it have changed
+> since. For example, prod now deploys without approval. The README, SECURITY.md and the
+> code are up to date.
+
 Plan for rebuilding the Hetzner VM from scratch with a smaller, more secure setup.
 It is meant for a few hobby web apps (starting with `map-guesser-game`), deployed
 from GitHub through a self-hosted runner, with `dev`, `preprod` and `prod`

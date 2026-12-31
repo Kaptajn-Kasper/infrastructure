@@ -24,9 +24,12 @@ jobs:
       app: my-app
 ```
 
-In the repo settings, create the environment `prod` with yourself as required
-reviewer and deployment branches limited to `main`. Give `preprod` the same
-branch limit. Without a required reviewer, prod deploys automatically.
+In the repo settings, make `main` require a pull request with a passing `ci` check.
+Merging deploys to prod automatically, so this is the gate. The shared pipeline runs no
+tests: the app needs its own `ci` workflow (see map-guesser-game).
+
+Create the environments `preprod` and `prod` with deployment branches limited to `main`.
+To approve each prod deploy by hand, add yourself as required reviewer on `prod`.
 
 In org settings, add the repo to the `vm-deploy` runner group's repository list.
 
@@ -53,8 +56,9 @@ empty.
 
 ## 4. First deploy
 
-Push to `main` in the app repo. Dev and preprod deploy automatically. Approve
-the waiting prod job in the Actions run when preprod looks good.
+Merge to `main` in the app repo. Dev, preprod and prod deploy one after the other, each
+once the previous one is healthy. To try it on dev first, run the pipeline by hand from
+another branch.
 
 The wildcard DNS record already covers `<host>.kaptajnkasper.net` and
 `<host>-<env>.kaptajnkasper.net`.
