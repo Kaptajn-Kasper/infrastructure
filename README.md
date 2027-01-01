@@ -21,10 +21,10 @@ See [docs/SECURITY.md](docs/SECURITY.md) for the security model, and
 
 | Path | Purpose |
 |------|---------|
-| `bootstrap.sh` | Complete host provisioning (users, SSH, Docker, updates, swap), then `infra-apply`. Idempotent. |
+| `bootstrap.sh` | Complete host provisioning (users, SSH, Docker, swap), then `infra-apply`. Idempotent. |
 | `cloud-init.yaml` | Optional wrapper that runs `bootstrap.sh` on a brand-new server |
 | `bin/deploy` | The only command CI may run as root: deploy a digest-pinned image to one app env |
-| `bin/infra-apply` | Sync this repo onto the host: scripts, sudoers, Caddy, site config |
+| `bin/infra-apply` | Sync this repo onto the host: scripts, sudoers, automatic updates, Caddy, site config |
 | `bin/infra-auto-apply`, `systemd/` | Timers on the host that run `infra-apply`: for new commits on `main`, and every night |
 | `bin/install-runner` | Register the GitHub Actions runner as the unprivileged `runner` user |
 | `bin/render-caddy-sites` | Generate Caddy site blocks from `apps/*/app.conf` |
@@ -82,8 +82,8 @@ git clone https://github.com/Kaptajn-Kasper/infrastructure.git /srv/infra
   your key during the rebuild.
 - `--runner-token` can be left out and the runner registered later with
   `sudo /srv/infra/bin/install-runner <token>`.
-- The script prints the non-prod basic auth password once. Save it in your
-  password manager.
+- To see the password for dev and preprod (user `preview`), run
+  `sudo head -n1 /etc/infra/caddy/auth.caddy`.
 - Root login over SSH is disabled at the end. **Keep the root session open**
   and check `ssh admin@<server-ip>` in a new terminal before closing it.
 
@@ -93,7 +93,17 @@ For a brand-new server, `cloud-init.yaml` runs the same steps automatically when
 pasted into "Cloud config" (with your SSH key selected at creation).
 
 **5. App config:** fill in `/etc/apps/<app>/<env>.env` for each app (e.g.
-`MAPTILER_KEY=…`), then re-run the app's pipeline.
+`MAPTILER_KEY=…`).
+
+**6. Deploy the apps:** in each app repo, go to Actions → `pipeline` → Run workflow, on
+`main`. It builds the app and deploys it to dev, preprod and prod, like a merge does.
+
+**7. Let people in again:** home-keeper starts without accounts on a new server. Make an
+invitation to start the first home, and open the link it prints:
+
+```bash
+docker exec home-keeper-prod-web-1 node server/dist/invite.js
+```
 
 ## Day-to-day
 
@@ -106,8 +116,8 @@ Dependabot opens a pull request each month if there is a new Caddy version. Merg
 updates Caddy on the server, which interrupts all sites for a few seconds.
 
 Every night at 04:30 UTC the applied version is applied again. That undoes manual
-changes to what `infra-apply` manages: its scripts, the runner's sudo rule, Caddy
-and the generated site blocks. Env files and app containers are left alone.
+changes to what `infra-apply` manages: its scripts, the runner's sudo rule, the settings
+for automatic updates, Caddy and the generated site blocks. Env files and app containers are left alone.
 
 ```bash
 # What was applied last, and what happened recently
@@ -131,7 +141,8 @@ journalctl -u 'actions.runner.*' -f
 ```
 
 If an image is not cached locally, the manual `deploy` needs registry access first:
-`docker login ghcr.io` with a token that has `read:packages`.
+`sudo docker login ghcr.io` with a token that has `read:packages`. Without `sudo` it has no
+effect, as `sudo deploy` uses root's login.
 
 ## App data
 

@@ -8,9 +8,10 @@
 #
 #   1. git pull /srv/infra (unless --no-pull), then continue with the pulled version
 #   2. install bin/ scripts and the runner's sudoers rule
-#   3. create the "edge" network, the non-prod basic auth, and env file stubs
-#   4. render Caddy site blocks and (re)start/reload Caddy
-#   5. enable the timers in systemd/ and record the applied commit
+#   3. configure automatic updates of Ubuntu and Docker
+#   4. create the "edge" network, the non-prod basic auth, and env file stubs
+#   5. render Caddy site blocks and (re)start/reload Caddy
+#   6. enable the timers in systemd/ and record the applied commit
 set -euo pipefail
 umask 022
 
@@ -44,24 +45,44 @@ install -m 0440 -o root -g root "$sudoers_tmp" /etc/sudoers.d/runner
 rm -f "$sudoers_tmp"
 log "installed deploy, infra-apply and sudoers rule"
 
+# --- Automatic updates -------------------------------------------------------
+# Installed by bootstrap.sh. Ubuntu's own packages are allowed by default; the Docker
+# repository is added to them.
+cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+cat >/etc/apt/apt.conf.d/52unattended-upgrades-local <<'EOF'
+Unattended-Upgrade::Allowed-Origins { "Docker:${distro_codename}"; };
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+EOF
+log "configured automatic updates"
+
 # --- Docker network ----------------------------------------------------------
 docker network inspect edge >/dev/null 2>&1 || docker network create edge >/dev/null
 
 # --- Non-prod basic auth -----------------------------------------------------
 mkdir -p "$CADDY_ETC/sites"
-if [[ ! -f $CADDY_ETC/auth.caddy ]]; then
+# An exact match instead of Caddy's basic_auth: that runs bcrypt for every wrong password,
+# on the CPU that prod shares. The password is long and random, so it doesn't need bcrypt.
+# Files from before this was changed are replaced, with a new password.
+auth_file=$CADDY_ETC/auth.caddy
+if ! grep -qs '@denied' "$auth_file"; then
   password=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
-  caddy_image=$(docker compose -f "$INFRA_DIR/caddy/compose.yml" config --images)
-  hash=$(docker run --rm "$caddy_image" caddy hash-password --plaintext "$password")
-  cat >"$CADDY_ETC/auth.caddy" <<AUTH
+  # Only for root, as the password can be read from it. Caddy runs as root in its container.
+  auth_tmp=$(mktemp "$auth_file.XXXXXX")
+  cat >"$auth_tmp" <<AUTH
+# user: preview  password: $password
 (nonprod_auth) {
-	basic_auth {
-		preview $hash
-	}
+	@denied not header Authorization "Basic $(printf 'preview:%s' "$password" | base64 -w0)"
+	header @denied WWW-Authenticate "Basic realm=preview"
+	error @denied 401
 }
 AUTH
-  log "created non-prod basic auth — user: preview  password: $password"
-  log "store this password now; it is not shown again"
+  mv "$auth_tmp" "$auth_file"
+  log "created a new password for dev and preprod; to see it: sudo head -n1 $auth_file"
 fi
 
 # --- Per-app env files -------------------------------------------------------

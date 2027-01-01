@@ -8,10 +8,11 @@
 #       uses: Kaptajn-Kasper/infrastructure/.github/workflows/app-pipeline.yml@main
 #       with: { app: <app> }
 #
-# Pushes to main deploy dev, then preprod, then prod, each once the previous one is
+# Runs on main deploy dev, then preprod, then prod, each once the previous one is
 # healthy. All three get the same image digest. No tests run here: the app repo's
 # required checks on main are the gate. If the app's "prod" environment has required
-# reviewers, prod waits for their approval. A manual run deploys to dev only.
+# reviewers, prod waits for their approval. A manual run on main does the same, which is how
+# the apps come back on a rebuilt server. From any other branch it deploys to dev only.
 #
 # The self-hosted runner group only admits jobs from this file on main, so app
 # repos (and fork PRs) cannot run their own jobs on the VM.
@@ -85,7 +86,7 @@ jobs:
 
   deploy-preprod:
     needs: [build, deploy-dev]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, deploy]
     environment: preprod
     permissions:

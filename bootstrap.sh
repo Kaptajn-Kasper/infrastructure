@@ -109,17 +109,6 @@ sshd -t || die "sshd config test failed"
 systemctl restart ssh
 log "SSH: key-only, root login disabled, only $ADMIN_USER allowed"
 
-# --- Automatic updates -------------------------------------------------------
-cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Unattended-Upgrade "1";
-EOF
-cat >/etc/apt/apt.conf.d/52unattended-upgrades-local <<'EOF'
-Unattended-Upgrade::Automatic-Reboot "true";
-Unattended-Upgrade::Automatic-Reboot-Time "04:00";
-Unattended-Upgrade::Remove-Unused-Dependencies "true";
-EOF
-
 # --- Swap --------------------------------------------------------------------
 if [[ -z $(swapon --show --noheadings) ]]; then
   log "adding 2G swap"
