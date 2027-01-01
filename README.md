@@ -29,6 +29,7 @@ See [docs/SECURITY.md](docs/SECURITY.md) for the security model, and
 | `bin/install-runner` | Register the GitHub Actions runner as the unprivileged `runner` user |
 | `bin/render-caddy-sites` | Generate Caddy site blocks from `apps/*/app.conf` |
 | `caddy/` | Edge proxy (automatic HTTPS) on the `edge` Docker network |
+| `test/server.sh` | Run by `ci`: applies the change to a throwaway server with all apps running |
 | `apps/<app>/` | `app.conf` (image, hostname, port, envs) and hardened `compose.yml` |
 | `.github/workflows/app-pipeline.yml` | Reusable workflow that app repos call |
 
@@ -111,6 +112,9 @@ Changes merged to this repo (new app, Caddy tweak, script change) are applied
 automatically: the server checks `main` every 5 minutes and applies a new commit
 once its `ci` run has passed. A commit whose CI failed is not applied. Changes to
 `bootstrap.sh` only take effect when you re-run it.
+
+`ci` tries the change first: `test/server.sh` sets up a server with the live version and all
+apps, applies the change, and checks that every app keeps running. `bootstrap.sh` is not run.
 
 Dependabot opens a pull request each month if there is a new Caddy version. Merging it
 updates Caddy on the server, which interrupts all sites for a few seconds.

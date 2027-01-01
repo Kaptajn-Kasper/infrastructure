@@ -5,3 +5,11 @@ updates:
     directory: /caddy
     schedule:
       interval: monthly
+  # Used by this repo's checks and by every app's release
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,3 +1,5 @@
+# Checks every pull request, and main after a merge. The server applies main as root once this
+# has passed, so a green run must mean that the server and the apps survive the change.
 name: ci
 
 on:
@@ -9,13 +11,17 @@ permissions:
   contents: read
 
 jobs:
+  # The required check on main has this name. Everything is in one job, so all of it is required.
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
 
       - name: shellcheck
-        run: shellcheck bootstrap.sh bin/*
+        run: shellcheck bootstrap.sh bin/* test/*
 
       - name: cloud-init schema
         run: |
@@ -40,3 +46,7 @@ jobs:
             "$(printf 'preview:ci' | base64 -w0)" > extra/auth.caddy
           docker run --rm -v "$PWD/caddy:/etc/caddy:ro" -v "$PWD/extra:/etc/caddy-extra:ro" \
             "$caddy_image" caddy validate --config /etc/caddy/Caddyfile
+
+      # HEAD is the merge of the pull request into main; its first parent is main before that.
+      - name: Apply the change to a real server
+        run: sudo CI=true test/server.sh "$(git rev-parse HEAD^1)" "$(git rev-parse HEAD)"
