@@ -62,4 +62,13 @@ import /etc/caddy-extra/auth.caddy
 	header X-Robots-Tag "noindex, nofollow"
 }
 
+# Which version of this repo the server runs, and since when. Written by bin/infra-apply.
+status.kaptajnkasper.net {
+	import common
+	header Cache-Control no-store
+	root * /etc/caddy-extra/status
+	rewrite * /status.json
+	file_server
+}
+
 import /etc/caddy-extra/sites/*.caddy

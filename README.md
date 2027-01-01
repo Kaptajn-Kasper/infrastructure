@@ -28,6 +28,7 @@ See [docs/SECURITY.md](docs/SECURITY.md) for the security model, and
 | `bin/infra-auto-apply`, `systemd/` | Timers on the host that run `infra-apply`: for new commits on `main`, and every night |
 | `bin/install-runner` | Register the GitHub Actions runner as the unprivileged `runner` user |
 | `bin/render-caddy-sites` | Generate Caddy site blocks from `apps/*/app.conf` |
+| `bin/check-live` | Run by GitHub every day: does the server apply this repo, and do the apps answer? |
 | `caddy/` | Edge proxy (automatic HTTPS) on the `edge` Docker network |
 | `test/server.sh` | Run by `ci`: applies the change to a throwaway server with all apps running |
 | `apps/<app>/` | `app.conf` (image, hostname, port, envs) and hardened `compose.yml` |
@@ -122,6 +123,12 @@ updates Caddy on the server, which interrupts all sites for a few seconds.
 Every night at 04:30 UTC the applied version is applied again. That undoes manual
 changes to what `infra-apply` manages: its scripts, the runner's sudo rule, the settings
 for automatic updates, Caddy and the generated site blocks. Env files and app containers are left alone.
+If files in `/srv/infra` itself were edited, nothing is applied until the edit is undone.
+
+`live-check` runs on GitHub every morning. It checks that all apps answer, and that
+<https://status.kaptajnkasper.net> shows the latest version, applied within a day. GitHub
+emails you when it fails. GitHub turns it off after 60 days without commits here; turn it on
+again under Actions → `live-check`.
 
 ```bash
 # What was applied last, and what happened recently

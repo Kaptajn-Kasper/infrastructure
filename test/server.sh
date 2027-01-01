@@ -73,6 +73,15 @@ check_sites() {
 
 use_version() { git -C "$INFRA_DIR" checkout -q --detach "$1"; }
 apply() { "$INFRA_DIR/bin/infra-apply" --no-pull; }
+# The daily check, sent to this machine instead of the real server
+check_live() {
+  CURL_OPTIONS="-k --retry 0 --connect-to ::127.0.0.1:443" "$INFRA_DIR/bin/check-live" "$INFRA_DIR"
+}
+expect_problem() {
+  local output
+  if output=$(check_live 2>&1); then die "the daily check missed: $1"; fi
+  grep -q "$1" <<<"$output" || die "the daily check says something else than '$1': $output"
+}
 running() { docker ps -q --filter label=com.docker.compose.service=web | sort; }
 
 deploy_app() {
@@ -144,6 +153,9 @@ check_sites
 for timer in infra-auto-apply infra-nightly-apply; do
   systemctl is-active -q "$timer.timer" || die "$timer.timer is not running"
 done
+shows status / "$changed" || die "the status page does not show the new version"
+[[ $(visit status /auth.caddy -f) == "$(visit status / -f)" ]] || die "the status page shows other files"
+check_live || die "the daily check finds problems on a healthy server"
 systemd-analyze verify /etc/systemd/system/infra-*.{service,timer}
 
 step "Deploying every app with the changed version"
@@ -160,6 +172,17 @@ if deploy "${apps[0]}" prod "$(<"$work/${apps[0]}.broken")" </dev/null; then
   die "a broken app counted as deployed"
 fi
 check_sites
+
+step "Noticing problems"
+docker stop -t 1 "${apps[0]}-prod-web-1" >/dev/null
+expect_problem "${apps[0]} does not answer"
+docker start "${apps[0]}-prod-web-1" >/dev/null
+check_sites
+echo "{\"commit\":\"$changed\",\"applied_at\":1}" >/etc/infra/caddy/status/status.json
+expect_problem "The server has not applied"
+echo "# edited" >>"$INFRA_DIR/caddy/Caddyfile"
+if apply; then die "an edit by hand in $INFRA_DIR was applied"; fi
+git -C "$INFRA_DIR" checkout -q -- .
 
 step "Applying on a server without any settings"
 # No certificates can be asked for from here on
