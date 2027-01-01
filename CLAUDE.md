@@ -18,7 +18,8 @@ docs/REDESIGN-PLAN.md for the design rationale.
 - `apps/<app>/app.conf` — `IMAGE`, `HOST`, `DOMAIN`, `PORT`, `ENVS` (plain KEY=value, never sourced)
 - `apps/<app>/compose.yml` — hardened service definition, parameterised by `IMAGE` and `ENV`
 - `.github/workflows/app-pipeline.yml` — reusable: build → dev → preprod → prod, automatic; the app's required `ci` check is the gate
-- `.github/workflows/ci.yml` — shellcheck, cloud-init schema, compose config, caddy validate
+- `.github/workflows/ci.yml` — shellcheck, cloud-init schema, compose config, caddy validate, then `test/server.sh`
+- `test/server.sh` — applies the change to a throwaway server with all apps running; extend it when `infra-apply` or `deploy` gets new behaviour
 
 ## Conventions
 
@@ -30,4 +31,5 @@ docs/REDESIGN-PLAN.md for the design rationale.
 - Secrets live in `/etc/apps/<app>/<env>.env` on the host, never in git.
 - Never give the `runner` user anything beyond `sudo /usr/local/bin/deploy`.
 - Repos are public: the `vm-deploy` runner group only admits `app-pipeline.yml@main`; never add `pull_request` triggers to jobs that run on the self-hosted runner.
+- GitHub Actions are pinned by commit, with the version as a comment; Dependabot updates them.
 - Scripts are bash with `set -euo pipefail` and must pass shellcheck.

@@ -10,6 +10,7 @@
 | CI runner | In the `vm-deploy` runner group, which only admits jobs from this repo's `app-pipeline.yml` on `main`. App repos and fork PRs cannot run their own jobs on it. Runs as `runner`: not in the docker group, no SSH keys. Its only sudo right is `/usr/local/bin/deploy`. |
 | Prod gate | Each app repo's `main` requires a pull request with a passing `ci` check. After that, prod deploys automatically. Required reviewers on the app's `prod` environment add a manual approval, if you want one. |
 | `deploy` | Accepts only a known app, a listed env, and that app's own GHCR image pinned by digest. It runs only compose files from this repo. Registry tokens are used once, from a temporary Docker config. |
+| Actions | Third-party actions in workflows are pinned by commit, so a moved version tag cannot change what runs. |
 | Containers | Read-only rootfs, `cap_drop: ALL`, `no-new-privileges`, memory and pid limits, no host mounts, only the `edge` network. An app with a database has one named volume. |
 | Non-prod | Basic auth and `X-Robots-Tag: noindex` on every non-prod hostname. |
 | Patching | `unattended-upgrades` for Ubuntu and Docker, with automatic reboot at 04:00 UTC. Containers restart automatically. |
