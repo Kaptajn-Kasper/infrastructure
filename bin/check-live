@@ -43,8 +43,10 @@ for conf_file in "$infra_dir"/apps/*/app.conf; do
     problem "$app does not answer at $url"
   fi
 done
-if ! health=$(fetch "https://home-keeper.$DOMAIN/api/health") || ! grep -q '"ok"' <<<"$health"; then
-  problem "home-keeper's database does not answer"
-fi
+for app in home-keeper rescue-boat; do
+  if ! health=$(fetch "https://$app.$DOMAIN/api/health") || ! grep -q '"ok"' <<<"$health"; then
+    problem "$app's database does not answer"
+  fi
+done
 
 exit "$failed"

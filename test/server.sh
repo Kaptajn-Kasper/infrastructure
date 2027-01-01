@@ -67,7 +67,9 @@ check_sites() {
     [[ $(status_of "$host-dev" /) == 401 ]] || die "$app in dev does not ask for a password"
     [[ $(status_of "$host-dev" / -u preview:ci) == 200 ]] || die "$app does not answer in dev"
   done
-  shows home-keeper /api/health '"ok"' || die "home-keeper's database does not answer"
+  for app in home-keeper rescue-boat; do
+    shows "$app" /api/health '"ok"' || die "$app's database does not answer"
+  done
   echo "all apps answer"
 }
 
