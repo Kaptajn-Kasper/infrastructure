@@ -33,7 +33,7 @@ apply or choose what is applied.
 
 There are no backups by design. Everything is rebuilt from git, GHCR images, and
 the env files kept in your password manager. The exception is app data in Docker volumes
-(home-keeper's database), which a rebuild deletes for good: see "App data" in the README. The server holds no GitHub
+(the databases of home-keeper and rescue-boat), which a rebuild deletes for good: see "App data" in the README. The server holds no GitHub
 credentials: the infra repo is public and cloned over HTTPS, and registry tokens
 are per-job. If in doubt, rebuild the server
 (see README).
