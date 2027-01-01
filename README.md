@@ -93,7 +93,17 @@ For a brand-new server, `cloud-init.yaml` runs the same steps automatically when
 pasted into "Cloud config" (with your SSH key selected at creation).
 
 **5. App config:** fill in `/etc/apps/<app>/<env>.env` for each app (e.g.
-`MAPTILER_KEY=…`), then re-run the app's pipeline.
+`MAPTILER_KEY=…`).
+
+**6. Deploy the apps:** in each app repo, go to Actions → `pipeline` → Run workflow, on
+`main`. It builds the app and deploys it to dev, preprod and prod, like a merge does.
+
+**7. Let people in again:** home-keeper starts without accounts on a new server. Make an
+invitation to start the first home, and open the link it prints:
+
+```bash
+docker exec home-keeper-prod-web-1 node server/dist/invite.js
+```
 
 ## Day-to-day
 
@@ -131,7 +141,8 @@ journalctl -u 'actions.runner.*' -f
 ```
 
 If an image is not cached locally, the manual `deploy` needs registry access first:
-`docker login ghcr.io` with a token that has `read:packages`.
+`sudo docker login ghcr.io` with a token that has `read:packages`. Without `sudo` it has no
+effect, as `sudo deploy` uses root's login.
 
 ## App data
 
