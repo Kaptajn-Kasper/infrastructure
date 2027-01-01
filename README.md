@@ -162,7 +162,7 @@ Most apps store nothing on the server. These do, in a Docker volume per environm
 | App | Volume | Contents |
 |-----|--------|----------|
 | home-keeper | `home-keeper-<env>_data` | SQLite database with all homes and accounts |
-| rescue-boat | `rescue-boat-<env>_data` | SQLite database for battles between players. Not worth copying |
+| rescue-boat | `rescue-boat-<env>_data` | SQLite database with battles between players, deleted after 30 days. Not worth copying |
 
 Deploys and restarts keep the volumes. **There are no backups: rebuilding the server, or
 `docker compose down -v` and `docker volume prune -a`, deletes the data for good.** To take
