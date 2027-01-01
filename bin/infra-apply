@@ -8,9 +8,10 @@
 #
 #   1. git pull /srv/infra (unless --no-pull), then continue with the pulled version
 #   2. install bin/ scripts and the runner's sudoers rule
-#   3. create the "edge" network, the non-prod basic auth, and env file stubs
-#   4. render Caddy site blocks and (re)start/reload Caddy
-#   5. enable the timers in systemd/ and record the applied commit
+#   3. configure automatic updates of Ubuntu and Docker
+#   4. create the "edge" network, the non-prod basic auth, and env file stubs
+#   5. render Caddy site blocks and (re)start/reload Caddy
+#   6. enable the timers in systemd/ and record the applied commit
 set -euo pipefail
 umask 022
 
@@ -43,6 +44,21 @@ visudo -cqf "$sudoers_tmp" || die "invalid sudoers rule"
 install -m 0440 -o root -g root "$sudoers_tmp" /etc/sudoers.d/runner
 rm -f "$sudoers_tmp"
 log "installed deploy, infra-apply and sudoers rule"
+
+# --- Automatic updates -------------------------------------------------------
+# Installed by bootstrap.sh. Ubuntu's own packages are allowed by default; the Docker
+# repository is added to them.
+cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+cat >/etc/apt/apt.conf.d/52unattended-upgrades-local <<'EOF'
+Unattended-Upgrade::Allowed-Origins { "Docker:${distro_codename}"; };
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+EOF
+log "configured automatic updates"
 
 # --- Docker network ----------------------------------------------------------
 docker network inspect edge >/dev/null 2>&1 || docker network create edge >/dev/null

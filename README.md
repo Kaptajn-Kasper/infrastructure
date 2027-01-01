@@ -21,10 +21,10 @@ See [docs/SECURITY.md](docs/SECURITY.md) for the security model, and
 
 | Path | Purpose |
 |------|---------|
-| `bootstrap.sh` | Complete host provisioning (users, SSH, Docker, updates, swap), then `infra-apply`. Idempotent. |
+| `bootstrap.sh` | Complete host provisioning (users, SSH, Docker, swap), then `infra-apply`. Idempotent. |
 | `cloud-init.yaml` | Optional wrapper that runs `bootstrap.sh` on a brand-new server |
 | `bin/deploy` | The only command CI may run as root: deploy a digest-pinned image to one app env |
-| `bin/infra-apply` | Sync this repo onto the host: scripts, sudoers, Caddy, site config |
+| `bin/infra-apply` | Sync this repo onto the host: scripts, sudoers, automatic updates, Caddy, site config |
 | `bin/infra-auto-apply`, `systemd/` | Timers on the host that run `infra-apply`: for new commits on `main`, and every night |
 | `bin/install-runner` | Register the GitHub Actions runner as the unprivileged `runner` user |
 | `bin/render-caddy-sites` | Generate Caddy site blocks from `apps/*/app.conf` |
@@ -116,8 +116,8 @@ Dependabot opens a pull request each month if there is a new Caddy version. Merg
 updates Caddy on the server, which interrupts all sites for a few seconds.
 
 Every night at 04:30 UTC the applied version is applied again. That undoes manual
-changes to what `infra-apply` manages: its scripts, the runner's sudo rule, Caddy
-and the generated site blocks. Env files and app containers are left alone.
+changes to what `infra-apply` manages: its scripts, the runner's sudo rule, the settings
+for automatic updates, Caddy and the generated site blocks. Env files and app containers are left alone.
 
 ```bash
 # What was applied last, and what happened recently
