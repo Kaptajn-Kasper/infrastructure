@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# check-live — check from outside that the server applies this repo and that the apps answer.
+#
+# Usage: check-live <infra-dir>
+#
+# Run every day by .github/workflows/live-check.yml. Reports every problem, not only the first.
+# CURL_OPTIONS can hold extra arguments for curl, for test/server.sh.
+set -euo pipefail
+
+infra_dir=${1:?usage: check-live <infra-dir>}
+DOMAIN=kaptajnkasper.net
+MAX_AGE=$((26 * 3600)) # The server applies every night
+GRACE=3600             # A new commit first has to pass ci
+
+read -ra curl_options <<<"${CURL_OPTIONS:-}"
+failed=0
+problem() { echo "::error::$*"; failed=1; }
+fetch() { curl -fsS --max-time 20 --retry 5 --retry-delay 5 --retry-all-errors "${curl_options[@]}" "$1"; }
+
+# --- The server ---------------------------------------------------------------
+if status=$(fetch "https://status.$DOMAIN/"); then
+  applied=$(jq -r .commit <<<"$status")
+  age=$(($(date +%s) - $(jq -r .applied_at <<<"$status")))
+  latest=$(git -C "$infra_dir" rev-parse HEAD)
+  latest_age=$(($(date +%s) - $(git -C "$infra_dir" log -1 --format=%ct)))
+  echo "server: ${applied:0:7}, applied $((age / 3600)) hours ago"
+  [[ $age -le $MAX_AGE ]] \
+    || problem "The server has not applied this repo for $((age / 3600)) hours. See: journalctl -u infra-nightly-apply"
+  [[ $applied == "$latest" || $latest_age -le $GRACE ]] \
+    || problem "The server runs ${applied:0:7}, not ${latest:0:7}. See: journalctl -u infra-auto-apply"
+else
+  problem "The status page does not answer"
+fi
+
+# --- The apps -----------------------------------------------------------------
+for conf_file in "$infra_dir"/apps/*/app.conf; do
+  app=$(basename "$(dirname "$conf_file")")
+  conf() { sed -n "s/^$1=//p" "$conf_file" | tail -n1; }
+  url=https://$(conf HOST).$(conf DOMAIN)
+  if page=$(fetch "$url/") && grep -q '<app-root>' <<<"$page"; then
+    echo "$app: answers"
+  else
+    problem "$app does not answer at $url"
+  fi
+done
+if ! health=$(fetch "https://home-keeper.$DOMAIN/api/health") || ! grep -q '"ok"' <<<"$health"; then
+  problem "home-keeper's database does not answer"
+fi
+
+exit "$failed"

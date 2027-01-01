@@ -1,0 +1,24 @@
+# Checks once a day that the server applies this repo and that the apps answer. It only
+# reports: GitHub emails about failed runs. GitHub turns the schedule off after 60 days
+# without commits here, and turning it on again is done under Actions.
+name: live-check
+
+on:
+  schedule:
+    # After the nightly apply at 04:30
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+
+      - run: bin/check-live .

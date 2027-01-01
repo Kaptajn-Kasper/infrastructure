@@ -11,7 +11,9 @@
 #   3. configure automatic updates of Ubuntu and Docker
 #   4. create the "edge" network, the non-prod basic auth, and env file stubs
 #   5. render Caddy site blocks and (re)start/reload Caddy
-#   6. enable the timers in systemd/ and record the applied commit
+#   6. enable the timers in systemd/, and record the applied commit and when, for the status page
+#
+# Stops before changing anything if files in /srv/infra were edited by hand.
 set -euo pipefail
 umask 022
 
@@ -33,6 +35,11 @@ if [[ ${1:-} != --no-pull ]]; then
   git -C "$INFRA_DIR" pull --ff-only --quiet
   exec "$INFRA_DIR/bin/infra-apply" --no-pull
 fi
+
+# Otherwise the edit would be applied every night, looking like the version in git.
+edited=$(git -C "$INFRA_DIR" status --porcelain)
+[[ -z $edited ]] || die "$INFRA_DIR was edited by hand; to undo: git -C $INFRA_DIR stash -u
+$edited"
 
 # --- Scripts and sudoers -----------------------------------------------------
 install -m 0755 -o root -g root "$INFRA_DIR/bin/deploy" /usr/local/bin/deploy
@@ -64,7 +71,7 @@ log "configured automatic updates"
 docker network inspect edge >/dev/null 2>&1 || docker network create edge >/dev/null
 
 # --- Non-prod basic auth -----------------------------------------------------
-mkdir -p "$CADDY_ETC/sites"
+mkdir -p "$CADDY_ETC/sites" "$CADDY_ETC/status"
 # An exact match instead of Caddy's basic_auth: that runs bcrypt for every wrong password,
 # on the CPU that prod shares. The password is long and random, so it doesn't need bcrypt.
 # Files from before this was changed are replaced, with a new password.
@@ -118,5 +125,8 @@ systemctl daemon-reload
 systemctl enable -q --now infra-auto-apply.timer infra-nightly-apply.timer
 
 install -d -m 0755 /var/lib/infra
-git -C "$INFRA_DIR" rev-parse HEAD >/var/lib/infra/applied
+commit=$(git -C "$INFRA_DIR" rev-parse HEAD)
+echo "$commit" >/var/lib/infra/applied
+# Public, at status.kaptajnkasper.net. Checked every day by bin/check-live.
+printf '{"commit":"%s","applied_at":%s}\n' "$commit" "$(date +%s)" >"$CADDY_ETC/status/status.json"
 log "applied $(git -C "$INFRA_DIR" rev-parse --short HEAD)"

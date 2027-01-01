@@ -28,7 +28,8 @@ to this repo. The server applies `main` by itself, as root, once `ci.yml` has pa
 (`bin/infra-auto-apply`). **Whoever can merge to this repo's `main` therefore
 controls the server**, so `main` requires a pull request, and merges here should
 stay a decision by a person. The server only pulls: the CI runner cannot start an
-apply or choose what is applied.
+apply or choose what is applied. `status.kaptajnkasper.net` shows anyone which commit was
+applied and when, which reveals nothing that isn't already in this public repo.
 
 ## Recovery
 
