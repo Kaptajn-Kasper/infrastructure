@@ -110,11 +110,13 @@ systemctl restart ssh
 log "SSH: key-only, root login disabled, only $ADMIN_USER allowed"
 
 # --- Automatic updates -------------------------------------------------------
+# Ubuntu's own packages are allowed by default; the Docker repository is added to them.
 cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 EOF
 cat >/etc/apt/apt.conf.d/52unattended-upgrades-local <<'EOF'
+Unattended-Upgrade::Allowed-Origins { "Docker:${distro_codename}"; };
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:00";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";

@@ -12,7 +12,7 @@
 | `deploy` | Accepts only a known app, a listed env, and that app's own GHCR image pinned by digest. It runs only compose files from this repo. Registry tokens are used once, from a temporary Docker config. |
 | Containers | Read-only rootfs, `cap_drop: ALL`, `no-new-privileges`, memory and pid limits, no host mounts, only the `edge` network. An app with a database has one named volume. |
 | Non-prod | Basic auth and `X-Robots-Tag: noindex` on every non-prod hostname. |
-| Patching | `unattended-upgrades` with automatic reboot at 04:00 UTC. Containers restart automatically. |
+| Patching | `unattended-upgrades` for Ubuntu and Docker, with automatic reboot at 04:00 UTC. Containers restart automatically. |
 | Secrets | Live only in `/etc/apps/**` (root, 0600) and your password manager. Never in git or in images. |
 
 ## What a compromised workflow can do
