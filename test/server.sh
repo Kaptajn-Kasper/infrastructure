@@ -30,6 +30,7 @@ git config --global --add safe.directory '*'
 
 show_logs() {
   [[ $? -eq 0 ]] && return
+  ss -tanp '( sport = :80 or sport = :443 )'
   docker ps -a
   docker logs --tail 50 caddy-caddy-1
 }
@@ -117,7 +118,14 @@ cat >"$AUTH_FILE" <<AUTH
 	error @denied 401
 }
 AUTH
-apply
+# GitHub's machine sometimes still uses port 443 itself. Only this preparation waits and tries
+# again; the change has to work the first time.
+for _ in {1..30}; do
+  [[ -n $(ss -Htan '( sport = :80 or sport = :443 )') ]] || break
+  ss -Htanp '( sport = :80 or sport = :443 )'
+  sleep 1
+done
+apply || { ss -tanp '( sport = :80 or sport = :443 )'; sleep 10; apply; }
 deploy_all
 check_sites
 
