@@ -1,7 +1,7 @@
 # Edge proxy. Site blocks are generated per app by bin/render-caddy-sites into
 # /etc/infra/caddy/sites/ (mounted at /etc/caddy-extra/sites/).
 
-# Defines the (nonprod_auth) snippet: basic_auth with the hash from
+# Defines the (nonprod_auth) snippet: the user name and password for dev and preprod, from
 # /etc/infra/caddy/auth.caddy, created by infra-apply.
 import /etc/caddy-extra/auth.caddy
 

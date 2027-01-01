@@ -82,8 +82,8 @@ git clone https://github.com/Kaptajn-Kasper/infrastructure.git /srv/infra
   your key during the rebuild.
 - `--runner-token` can be left out and the runner registered later with
   `sudo /srv/infra/bin/install-runner <token>`.
-- The script prints the non-prod basic auth password once. Save it in your
-  password manager.
+- To see the password for dev and preprod (user `preview`), run
+  `sudo head -n1 /etc/infra/caddy/auth.caddy`.
 - Root login over SSH is disabled at the end. **Keep the root session open**
   and check `ssh admin@<server-ip>` in a new terminal before closing it.
 
