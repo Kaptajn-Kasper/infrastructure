@@ -1,18 +1,24 @@
 # rescue-boat, one instance per env. Run by bin/deploy as:
-#   APP=… ENV=… IMAGE=… docker compose -p rescue-boat-<env> -f compose.yml up
-# The app has no runtime config, so there is no env_file.
+#   APP=… ENV=… IMAGE=… ORIGIN=… docker compose -p rescue-boat-<env> -f compose.yml up
+# The app has no other runtime config, so there is no env_file.
 services:
   web:
     image: ${IMAGE:?IMAGE is required}
     restart: unless-stopped
+    environment:
+      # The env's address, from app.conf
+      ORIGIN: ${ORIGIN:?ORIGIN is required}
     read_only: true
     tmpfs: [/tmp]
+    # The SQLite database with the battles between players
+    volumes:
+      - data:/data
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    mem_limit: 128m
+    mem_limit: 256m
     pids_limit: 100
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/api/health"]
       interval: 30s
       timeout: 3s
       start_period: 5s
@@ -21,6 +27,9 @@ services:
       edge:
         aliases:
           - rescue-boat-${ENV:?ENV is required}
+
+volumes:
+  data:
 
 networks:
   edge:
