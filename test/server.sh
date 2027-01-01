@@ -53,15 +53,21 @@ visit() {
 }
 status_of() { visit "$@" -o /dev/null -w '%{http_code}'; }
 
+# Reads the whole page before searching it: curl fails if its reader stops early
+shows() {
+  local page
+  page=$(visit "$1" "$2" -f) && grep -q "$3" <<<"$page"
+}
+
 check_sites() {
   local app host
   for app in "${apps[@]}"; do
     host=$(host_of "$app")
-    visit "$host" / -f | grep -q '<app-root>' || die "$app does not answer in prod"
+    shows "$host" / '<app-root>' || die "$app does not answer in prod"
     [[ $(status_of "$host-dev" /) == 401 ]] || die "$app in dev does not ask for a password"
     [[ $(status_of "$host-dev" / -u preview:ci) == 200 ]] || die "$app does not answer in dev"
   done
-  visit home-keeper /api/health -f | grep -q '"ok"' || die "home-keeper's database does not answer"
+  shows home-keeper /api/health '"ok"' || die "home-keeper's database does not answer"
   echo "all apps answer"
 }
 
