@@ -107,10 +107,14 @@ build() {
 }
 
 step "Building the apps"
-# This way of storing images gives them a digest without a registry
+# This way of storing images gives them a digest without a registry. Ports are opened only on
+# 127.0.0.1, which visit() uses: GitHub's machine can have a program of its own on port 443 of
+# another local address, and then Caddy can't have the port on all of them.
 install -d /etc/docker
 [[ -s /etc/docker/daemon.json ]] || echo '{}' >/etc/docker/daemon.json
-jq '.features["containerd-snapshotter"] = true' /etc/docker/daemon.json >"$work/daemon.json"
+jq '.features["containerd-snapshotter"] = true
+  | ."default-network-opts".bridge["com.docker.network.bridge.host_binding_ipv4"] = "127.0.0.1"' \
+  /etc/docker/daemon.json >"$work/daemon.json"
 cp "$work/daemon.json" /etc/docker/daemon.json
 systemctl restart docker
 pids=()
@@ -135,11 +139,13 @@ cat >"$AUTH_FILE" <<AUTH
 	error @denied 401
 }
 AUTH
-# GitHub's machine sometimes still uses port 443 itself. Only this preparation waits and tries
+# GitHub's machine sometimes still uses these ports itself. Only this preparation waits and tries
 # again; the change has to work the first time.
 for _ in {1..30}; do
-  [[ -n $(ss -Htan '( sport = :80 or sport = :443 )') ]] || break
-  ss -Htanp '( sport = :80 or sport = :443 )'
+  in_use=$(ss -Htanp '( sport = :80 or sport = :443 )' |
+    awk '$4 ~ /^(127\.0\.0\.1|0\.0\.0\.0|\*|\[::\]):/')
+  [[ -n $in_use ]] || break
+  echo "$in_use"
   sleep 1
 done
 apply || { ss -tanp '( sport = :80 or sport = :443 )'; sleep 10; apply; }
