@@ -44,6 +44,10 @@ The site shows who Kasper is through small things people can try right away. It 
 nothing, so write plainly, as to a friend: no business phrases, and no technical details,
 which belong on GitHub. Every claim must be true.
 
+Only an app's own card says anything about that app. Keep the rest of the text, and the
+search description, free of app names, technologies and claims that only hold for today's
+apps, so that a new app needs nothing but a new card.
+
 The description for search engines is the front page's excerpt: `POST pages/115` with
 `{"excerpt": "…"}`, 120 to 160 characters. The plugin VS Meta Description puts it on the
 page. Its settings can only be changed in WordPress itself.
@@ -51,8 +55,7 @@ page. Its settings can only be changed in WordPress itself.
 ## Apps
 
 When an app opens to everyone, add it to "Spil og apps" with its Danish name and a short
-description, preferably the app's own words. The text above the cards says that the apps are
-free and need no login: change it if that stops being true. Home Keeper is not listed, because it needs an invitation.
+description, preferably the app's own words. Leave out apps that need an invitation.
 
 Copy an existing card: the whole `kk-card` group, with its image, heading and text. The
 heading holds the link, and the CSS makes the whole card clickable. The image is the app's
