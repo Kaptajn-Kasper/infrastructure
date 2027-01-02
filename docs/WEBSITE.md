@@ -38,10 +38,21 @@ The front page needs an Editor. The other three need an Administrator.
 
 To undo, restore an earlier version from the revisions in WordPress.
 
-## Products
+## Text
 
-When an app opens to everyone, add it to "Produkter" with the Danish name and description
-it uses itself. Home Keeper is not listed, because it needs an invitation.
+The site shows who Kasper is through small things people can try right away. It sells
+nothing, so write plainly, as to a friend: no business phrases, and no technical details,
+which belong on GitHub. Every claim must be true.
+
+The description for search engines is the front page's excerpt: `POST pages/115` with
+`{"excerpt": "…"}`, 120 to 160 characters. The plugin VS Meta Description puts it on the
+page. Its settings can only be changed in WordPress itself.
+
+## Apps
+
+When an app opens to everyone, add it to "Spil og apps" with its Danish name and a short
+description, preferably the app's own words. The text above the cards says that the apps are
+free and need no login: change it if that stops being true. Home Keeper is not listed, because it needs an invitation.
 
 Copy an existing card: the whole `kk-card` group, with its image, heading and text. The
 heading holds the link, and the CSS makes the whole card clickable. The image is the app's
@@ -59,4 +70,3 @@ the brand changes.
   those colours.
 - The site's own classes start with `kk-`.
 - Write text sizes as `calc(16px)`. WordPress shrinks a plain `16px` on small screens.
-- The page has no description for search engines: WordPress needs a plugin for that.
