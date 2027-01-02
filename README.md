@@ -16,6 +16,7 @@ the gate, so `main` must require them (see [One-time GitHub settings](#one-time-
 
 See [docs/SECURITY.md](docs/SECURITY.md) for the security model, and
 [docs/REDESIGN-PLAN.md](docs/REDESIGN-PLAN.md) for the original design rationale.
+The website `kaptajnkasper.net` is not on this server: see [docs/WEBSITE.md](docs/WEBSITE.md).
 
 ## Layout
 
