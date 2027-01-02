@@ -18,6 +18,7 @@ docs/REDESIGN-PLAN.md for the design rationale.
 - `caddy/errors/error.html` — branded error page for all sites (Caddy template: status → text, Danish/English); boat, font and colours are copied from the `brand-identity` repo
 - `apps/<app>/app.conf` — `IMAGE`, `HOST`, `DOMAIN`, `PORT`, `ENVS` (plain KEY=value, never sourced)
 - `apps/<app>/compose.yml` — hardened service definition, parameterised by `IMAGE` and `ENV`
+- `docs/WEBSITE.md` — how to update the WordPress site `kaptajnkasper.net`, which is not on the VM; read it before changing the site
 - `.github/workflows/app-pipeline.yml` — reusable: build → dev → preprod → prod, automatic; the app's required `ci` check is the gate
 - `.github/workflows/ci.yml` — shellcheck, cloud-init schema, compose config, caddy validate, then `test/server.sh`
 - `test/server.sh` — applies the change to a throwaway server with all apps running; extend it when `infra-apply` or `deploy` gets new behaviour
